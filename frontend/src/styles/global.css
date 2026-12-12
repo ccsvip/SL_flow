@@ -769,7 +769,8 @@ a {
 .slf-api-keys-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+  padding: 22px 28px 26px;
   height: calc(100vh - 64px);
   min-height: 0;
   box-sizing: border-box;
@@ -790,17 +791,26 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.15;
   letter-spacing: 0.01em;
+}
+.slf-vault-head .ant-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 .slf-vault-head h1 .anticon {
   color: var(--accent);
 }
 .slf-vault-head p {
-  margin: 6px 0 0;
+  margin: 7px 0 0;
   color: rgba(0, 0, 0, 0.55);
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
 }
 .slf-vault-body {
   flex: 1;
@@ -826,12 +836,17 @@ a {
   overflow: hidden;
 }
 .slf-vault-list-head {
-  padding: 14px 14px 10px;
+  padding: 16px 16px 12px;
   border-bottom: 1px solid rgba(125, 125, 140, 0.14);
   background: linear-gradient(180deg, rgba(22, 119, 255, 0.05), transparent);
 }
+.slf-vault-list-head .ant-input-affix-wrapper {
+  height: 38px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
 .slf-vault-list-count {
-  margin-top: 8px;
+  margin-top: 9px;
   font-size: 12px;
   color: rgba(0, 0, 0, 0.48);
   font-variant-numeric: tabular-nums;
@@ -839,7 +854,7 @@ a {
 .slf-vault-list-body {
   flex: 1;
   overflow: auto;
-  padding: 8px;
+  padding: 10px;
   mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
 }
 .slf-vault-item {
@@ -849,8 +864,8 @@ a {
   grid-template-columns: 38px minmax(0, 1fr) 30px;
   gap: 11px;
   align-items: center;
-  padding: 10px 10px 10px 13px;
-  margin-bottom: 4px;
+  padding: 11px 10px 11px 14px;
+  margin-bottom: 5px;
   border: 1px solid transparent;
   border-radius: 12px;
   background: transparent;
@@ -898,6 +913,8 @@ a {
   gap: 2px;
 }
 .slf-vault-item-title {
+  font-size: 14.5px;
+  line-height: 1.35;
   font-weight: 650;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -905,6 +922,8 @@ a {
 }
 .slf-vault-item-sub {
   font-size: 12px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   color: rgba(0, 0, 0, 0.5);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -929,7 +948,7 @@ a {
   color: var(--accent);
 }
 .slf-vault-detail {
-  padding: 24px 28px 30px;
+  padding: 26px 30px 32px;
   overflow: auto;
 }
 .slf-vault-detail-empty {
@@ -972,20 +991,32 @@ a {
   min-width: 0;
 }
 .slf-vault-detail-titles h3 {
-  margin: 0 !important;
+  margin: 0 0 3px !important;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 720;
+  letter-spacing: 0.01em;
+}
+.slf-vault-detail-titles .ant-typography {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.slf-vault-detail-head .ant-btn {
+  height: 36px;
+  border-radius: 9px;
 }
 .slf-vault-fields {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 21px;
   max-width: 780px;
 }
 .slf-vault-field-label {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
-  font-size: 12px;
+  margin-bottom: 9px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: rgba(0, 0, 0, 0.52);
@@ -995,7 +1026,7 @@ a {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 8px 8px 8px 14px;
+  padding: 9px 9px 9px 15px;
   border-radius: 12px;
   background: rgba(125, 125, 140, 0.06);
   border: 1px solid rgba(125, 125, 140, 0.18);
@@ -1026,8 +1057,9 @@ a {
   overflow-x: auto;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  line-height: 1.65;
   scrollbar-width: none;
 }
 .slf-vault-mono::-webkit-scrollbar {
@@ -1052,7 +1084,9 @@ a {
 .slf-vault-model {
   cursor: pointer;
   margin: 0 !important;
-  padding: 4px 11px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
   border-radius: 999px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
@@ -1064,8 +1098,9 @@ a {
 }
 .slf-vault-notes {
   white-space: pre-wrap;
-  line-height: 1.7;
-  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  padding: 13px 15px;
   border-radius: 12px;
   background: rgba(125, 125, 140, 0.06);
   border: 1px solid rgba(125, 125, 140, 0.16);
@@ -1085,8 +1120,8 @@ a {
   white-space: pre-wrap;
   word-break: break-all;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.75;
+  font-size: 13px;
+  line-height: 1.8;
   color: rgba(0, 0, 0, 0.72);
 }
 .slf-vault-muted {
