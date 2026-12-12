@@ -29,7 +29,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiKeys } from "@/api/client";
 import { extractError } from "@/api/http";
 import type { APIKeyCreateInput, APIKeyItem } from "@/api/types";
-import { fromNow } from "@/utils/format";
+import { formatDate, fromNow } from "@/utils/format";
 
 interface FormShape {
   title: string;
@@ -71,6 +71,28 @@ function hostOf(url?: string | null): string {
   } catch {
     return url.replace(/^https?:\/\//, "").split("/")[0] || url;
   }
+}
+
+/** Stable per-record hue so each key gets a recognizable colored mark. */
+function hueOf(seed: string): number {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 360;
+  }
+  return hash;
+}
+
+function markStyle(item: APIKeyItem): React.CSSProperties {
+  const hue = hueOf(item.base_url || item.title);
+  return {
+    background: `linear-gradient(135deg, hsl(${hue} 72% 52%), hsl(${(hue + 42) % 360} 72% 42%))`,
+  };
+}
+
+function markLetter(item: APIKeyItem): string {
+  const host = hostOf(item.base_url);
+  const source = (host || item.title || "?").replace(/^www\./, "");
+  return source.charAt(0).toUpperCase() || "?";
 }
 
 function toPayload(values: FormShape): APIKeyCreateInput {
@@ -270,6 +292,11 @@ export default function APIKeysPage() {
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
+        <div className="slf-vault-list-count">
+          {keyword.trim()
+            ? `匹配 ${filtered.length} / 共 ${data.length} 条`
+            : `共 ${data.length} 条密钥`}
+        </div>
       </div>
       <div className="slf-vault-list-body">
         {isLoading ? (
@@ -290,14 +317,19 @@ export default function APIKeysPage() {
                 className={`slf-vault-item${selected ? " is-active" : ""}`}
                 onClick={() => setActiveId(item.id)}
               >
-                <span className="slf-vault-item-mark">
-                  <KeyOutlined />
+                <span className="slf-vault-item-mark" style={markStyle(item)}>
+                  {markLetter(item)}
                 </span>
                 <span className="slf-vault-item-main">
                   <span className="slf-vault-item-title">{item.title}</span>
                   <span className="slf-vault-item-sub">
-                    {host || "未填写 Base URL"}
-                    {item.models.length > 0 ? ` · ${item.models.length} 个模型` : ""}
+                    {host ||
+                      (item.models.length > 0
+                        ? `${item.models.length} 个模型`
+                        : "未配置连接信息")}
+                    {host && item.models.length > 0
+                      ? ` · ${item.models.length} 个模型`
+                      : ""}
                   </span>
                 </span>
                 <Tooltip title="复制密钥">
@@ -354,26 +386,27 @@ export default function APIKeysPage() {
       <section className="slf-vault-detail">
         <header className="slf-vault-detail-head">
           <div className="slf-vault-detail-identity">
-            <span className="slf-vault-detail-icon">
-              <KeyOutlined />
+            <span className="slf-vault-detail-icon" style={markStyle(active)}>
+              {markLetter(active)}
             </span>
             <div className="slf-vault-detail-titles">
               <Typography.Title level={3} ellipsis={{ tooltip: active.title }}>
                 {active.title}
               </Typography.Title>
               <Typography.Text type="secondary">
-                更新于 {fromNow(active.updated_at)}
+                更新于 {fromNow(active.updated_at)} · 创建于{" "}
+                {formatDate(active.created_at, "YYYY-MM-DD")}
               </Typography.Text>
             </div>
           </div>
           <Space wrap>
-            <Button icon={<CopyOutlined />} onClick={() => copyBundle(active)}>
+            <Button type="primary" ghost icon={<CopyOutlined />} onClick={() => copyBundle(active)}>
               复制环境变量
             </Button>
             <Button icon={<EditOutlined />} onClick={() => openEdit(active)}>
               编辑
             </Button>
-            <Button danger icon={<DeleteOutlined />} onClick={() => confirmDelete(active)}>
+            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(active)}>
               删除
             </Button>
           </Space>
@@ -382,9 +415,9 @@ export default function APIKeysPage() {
         <div className="slf-vault-fields">
           <div className="slf-vault-field">
             <div className="slf-vault-field-label">
-              <KeyOutlined /> API Key
+              <KeyOutlined /> API 密钥
             </div>
-            <div className="slf-vault-field-box">
+            <div className="slf-vault-field-box slf-vault-key-box">
               <code className="slf-vault-mono">{shownKey}</code>
               <Space.Compact>
                 <Tooltip title={revealed ? "隐藏" : "显示明文"}>
@@ -408,19 +441,24 @@ export default function APIKeysPage() {
             <div className="slf-vault-field-label">
               <LinkOutlined /> Base URL
             </div>
-            <div className="slf-vault-field-box">
-              <code className="slf-vault-mono">
-                {active.base_url || "未填写"}
-              </code>
-              {active.base_url && (
+            {active.base_url ? (
+              <div className="slf-vault-field-box">
+                <code className="slf-vault-mono">{active.base_url}</code>
                 <Tooltip title="复制链接">
                   <Button
                     icon={<CopyOutlined />}
                     onClick={() => copyText(active.base_url || "", "链接已复制")}
                   />
                 </Tooltip>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="slf-vault-empty-box">
+                <span>尚未填写 Base URL</span>
+                <Button type="link" size="small" onClick={() => openEdit(active)}>
+                  去填写
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className="slf-vault-field">
@@ -428,7 +466,12 @@ export default function APIKeysPage() {
               <TagsOutlined /> 可用模型
             </div>
             {active.models.length === 0 ? (
-              <div className="slf-vault-muted">未填写模型</div>
+              <div className="slf-vault-empty-box">
+                <span>尚未填写可用模型</span>
+                <Button type="link" size="small" onClick={() => openEdit(active)}>
+                  去填写
+                </Button>
+              </div>
             ) : (
               <div className="slf-vault-models">
                 {active.models.map((model) => (
@@ -451,6 +494,30 @@ export default function APIKeysPage() {
               <div className="slf-vault-notes">{active.notes}</div>
             </div>
           )}
+
+          <div className="slf-vault-field">
+            <div className="slf-vault-field-label">环境变量预览</div>
+            <div className="slf-vault-env">
+              <code>
+                {[
+                  `API_KEY=${maskKey(active.api_key)}`,
+                  active.base_url ? `BASE_URL=${active.base_url}` : null,
+                  active.models.length
+                    ? `MODELS=${active.models.join(",")}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join("\n")}
+              </code>
+              <Button
+                size="small"
+                icon={<CopyOutlined />}
+                onClick={() => copyBundle(active)}
+              >
+                复制明文
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
     );
@@ -463,7 +530,11 @@ export default function APIKeysPage() {
           <h1>
             <KeyOutlined /> 密钥管理
           </h1>
-          <p>集中保管 API Key、Base URL 与模型清单，一键复制，互不影响已有记录。</p>
+          <p>
+            集中保管 API Key、Base URL 与模型清单，一键复制。
+            {data.length > 0 &&
+              `共 ${data.length} 条 · ${data.filter((k) => k.base_url).length} 条配了 Base URL · ${data.filter((k) => k.models.length > 0).length} 条配了模型`}
+          </p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           添加密钥

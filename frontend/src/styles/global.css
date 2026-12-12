@@ -774,7 +774,8 @@ a {
   min-height: 0;
   box-sizing: border-box;
   background:
-    radial-gradient(900px 280px at 0% 0%, rgba(22, 119, 255, 0.08), transparent 60%),
+    radial-gradient(900px 300px at 0% 0%, rgba(22, 119, 255, 0.1), transparent 60%),
+    radial-gradient(700px 260px at 100% 0%, rgba(114, 46, 209, 0.07), transparent 55%),
     var(--page-bg, transparent);
 }
 .slf-vault-head {
@@ -791,27 +792,33 @@ a {
   gap: 10px;
   font-size: 24px;
   line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.slf-vault-head h1 .anticon {
+  color: var(--accent);
 }
 .slf-vault-head p {
   margin: 6px 0 0;
-  color: rgba(0, 0, 0, 0.48);
+  color: rgba(0, 0, 0, 0.55);
   font-size: 13px;
 }
 .slf-vault-body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 372px) minmax(0, 1fr);
   gap: 16px;
 }
 .slf-vault-list,
 .slf-vault-detail {
   min-width: 0;
   min-height: 0;
-  border: 1px solid rgba(125, 125, 140, 0.16);
-  border-radius: 12px;
+  border: 1px solid rgba(125, 125, 140, 0.22);
+  border-radius: 16px;
   background: var(--card-bg, #fff);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.05),
+    0 12px 32px -16px rgba(16, 24, 40, 0.14);
 }
 .slf-vault-list {
   display: flex;
@@ -819,44 +826,70 @@ a {
   overflow: hidden;
 }
 .slf-vault-list-head {
-  padding: 12px;
-  border-bottom: 1px solid rgba(125, 125, 140, 0.12);
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid rgba(125, 125, 140, 0.14);
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.05), transparent);
+}
+.slf-vault-list-count {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.48);
+  font-variant-numeric: tabular-nums;
 }
 .slf-vault-list-body {
   flex: 1;
   overflow: auto;
   padding: 8px;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
 }
 .slf-vault-item {
+  position: relative;
   width: 100%;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 28px;
-  gap: 10px;
+  grid-template-columns: 38px minmax(0, 1fr) 30px;
+  gap: 11px;
   align-items: center;
-  padding: 10px;
-  margin-bottom: 6px;
+  padding: 10px 10px 10px 13px;
+  margin-bottom: 4px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.slf-vault-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 999px;
+  background: transparent;
 }
 .slf-vault-item:hover {
-  background: rgba(22, 119, 255, 0.06);
+  background: rgba(22, 119, 255, 0.055);
 }
 .slf-vault-item.is-active {
-  background: rgba(22, 119, 255, 0.1);
-  border-color: rgba(22, 119, 255, 0.28);
+  background: linear-gradient(90deg, rgba(22, 119, 255, 0.12), rgba(114, 46, 209, 0.07));
+  border-color: rgba(22, 119, 255, 0.3);
+}
+.slf-vault-item.is-active::before {
+  background: linear-gradient(180deg, #1677ff, #722ed1);
 }
 .slf-vault-item-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  background: rgba(22, 119, 255, 0.12);
-  color: var(--accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 10px -4px rgba(16, 24, 40, 0.45);
 }
 .slf-vault-item-main {
   min-width: 0;
@@ -872,25 +905,31 @@ a {
 }
 .slf-vault-item-sub {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(0, 0, 0, 0.5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .slf-vault-item-copy {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 7px;
-  color: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.slf-vault-item:hover .slf-vault-item-copy,
+.slf-vault-item.is-active .slf-vault-item-copy {
+  opacity: 1;
 }
 .slf-vault-item-copy:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(22, 119, 255, 0.12);
   color: var(--accent);
 }
 .slf-vault-detail {
-  padding: 22px 24px 28px;
+  padding: 24px 28px 30px;
   overflow: auto;
 }
 .slf-vault-detail-empty {
@@ -906,7 +945,10 @@ a {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  max-width: 780px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(125, 125, 140, 0.14);
 }
 .slf-vault-detail-identity {
   display: flex;
@@ -915,15 +957,16 @@ a {
   min-width: 0;
 }
 .slf-vault-detail-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  background: rgba(22, 119, 255, 0.12);
-  color: var(--accent);
+  color: #fff;
   font-size: 22px;
+  font-weight: 700;
   flex-shrink: 0;
+  box-shadow: 0 8px 18px -8px rgba(16, 24, 40, 0.5);
 }
 .slf-vault-detail-titles {
   min-width: 0;
@@ -934,7 +977,8 @@ a {
 .slf-vault-fields {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+  max-width: 780px;
 }
 .slf-vault-field-label {
   display: flex;
@@ -943,19 +987,38 @@ a {
   margin-bottom: 8px;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.48);
+  letter-spacing: 0.05em;
+  color: rgba(0, 0, 0, 0.52);
 }
 .slf-vault-field-box {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 10px 10px 10px 14px;
-  border-radius: 10px;
-  background: rgba(125, 125, 140, 0.07);
-  border: 1px solid rgba(125, 125, 140, 0.14);
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: rgba(125, 125, 140, 0.06);
+  border: 1px solid rgba(125, 125, 140, 0.18);
+}
+.slf-vault-key-box {
+  background: linear-gradient(135deg, #101a2e, #17263f);
+  border-color: rgba(22, 119, 255, 0.35);
+  color: #d7e6ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.slf-vault-key-box .ant-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #d7e6ff;
+}
+.slf-vault-key-box .ant-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+}
+.slf-vault-key-box .ant-btn-primary {
+  background: linear-gradient(135deg, #1677ff, #722ed1);
+  border-color: transparent;
+  color: #fff;
 }
 .slf-vault-mono {
   flex: 1;
@@ -965,6 +1028,21 @@ a {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 13px;
   line-height: 1.6;
+  scrollbar-width: none;
+}
+.slf-vault-mono::-webkit-scrollbar {
+  display: none;
+}
+.slf-vault-empty-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(125, 125, 140, 0.35);
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
 }
 .slf-vault-models {
   display: flex;
@@ -974,42 +1052,77 @@ a {
 .slf-vault-model {
   cursor: pointer;
   margin: 0 !important;
-  padding: 4px 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.slf-vault-model:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
 }
 .slf-vault-notes {
   white-space: pre-wrap;
   line-height: 1.7;
   padding: 12px 14px;
-  border-radius: 10px;
-  background: rgba(125, 125, 140, 0.07);
-  border: 1px solid rgba(125, 125, 140, 0.14);
+  border-radius: 12px;
+  background: rgba(125, 125, 140, 0.06);
+  border: 1px solid rgba(125, 125, 140, 0.16);
+}
+.slf-vault-env {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 12px;
+  background: rgba(16, 24, 40, 0.035);
+  border: 1px solid rgba(125, 125, 140, 0.16);
+}
+.slf-vault-env code {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: rgba(0, 0, 0, 0.72);
 }
 .slf-vault-muted {
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(0, 0, 0, 0.42);
   font-size: 13px;
 }
 [data-theme="dark"] .slf-vault-head p,
 [data-theme="dark"] .slf-vault-item-sub,
 [data-theme="dark"] .slf-vault-field-label,
+[data-theme="dark"] .slf-vault-list-count,
 [data-theme="dark"] .slf-vault-muted {
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.52);
 }
 [data-theme="dark"] .slf-vault-list,
 [data-theme="dark"] .slf-vault-detail {
   --card-bg: #14181f;
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 [data-theme="dark"] .slf-vault-item-copy {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.55);
 }
 [data-theme="dark"] .slf-vault-item-copy:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
 }
 [data-theme="dark"] .slf-vault-field-box,
-[data-theme="dark"] .slf-vault-notes {
+[data-theme="dark"] .slf-vault-notes,
+[data-theme="dark"] .slf-vault-env {
   background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+[data-theme="dark"] .slf-vault-empty-box {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.45);
+}
+[data-theme="dark"] .slf-vault-env code {
+  color: rgba(255, 255, 255, 0.72);
 }
 @media (max-width: 960px) {
   .slf-api-keys-page {
@@ -1019,7 +1132,7 @@ a {
     grid-template-columns: 1fr;
   }
   .slf-vault-list {
-    max-height: 280px;
+    max-height: 300px;
   }
   .slf-vault-detail-head {
     flex-direction: column;
@@ -1032,6 +1145,9 @@ a {
   .slf-vault-head {
     flex-direction: column;
     align-items: stretch;
+  }
+  .slf-vault-detail {
+    padding: 18px 16px 22px;
   }
 }
 
