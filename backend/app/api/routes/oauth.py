@@ -164,15 +164,17 @@ _SECURITY_HEADERS = {
     # form-action must allow https: generally: it also governs the
     # redirect chain after submit, and the authorization response
     # redirects to the client's registered https callback, which varies
-    # per client. Naming only this origin blocked that redirect in the
-    # browser even though the server answered 302. The script/connect
+    # per client, and desktop clients use an http loopback callback
+    # (127.0.0.1/localhost), which https: alone still blocks. Naming
+    # only this origin blocked that redirect in the browser even
+    # though the server answered 302. The script/connect
     # allowances are for Cloudflare's analytics beacon, which Cloudflare
     # injects into HTML responses on this domain.
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'unsafe-inline'; "
         "script-src https://static.cloudflareinsights.com; "
         "connect-src https://cloudflareinsights.com; "
-        "form-action https:; base-uri 'none'"
+        "form-action https: http://127.0.0.1:* http://localhost:*; base-uri 'none'"
     ),
 }
 
