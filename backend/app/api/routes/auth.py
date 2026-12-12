@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
@@ -16,6 +18,43 @@ from app.schemas.user import LoginRequest, PasswordChange, Token, UserMe, UserOu
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+# --- Login brute-force guard -------------------------------------------------
+# In-memory lockout keyed by (username, client IP). The backend runs as a
+# single Uvicorn worker (see entrypoint.sh), so process-local state is
+# sufficient; if the deployment ever scales to multiple workers/replicas,
+# move this to Redis. Successful logins clear the counter.
+_failed_logins: dict[tuple[str, str], tuple[int, float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _lockout_remaining(key: tuple[str, str]) -> float:
+    entry = _failed_logins.get(key)
+    if not entry:
+        return 0.0
+    _, locked_until = entry
+    return max(0.0, locked_until - time.monotonic())
+
+
+def _register_failure(key: tuple[str, str]) -> None:
+    from app.core.config import settings
+
+    count, _ = _failed_logins.get(key, (0, 0.0))
+    count += 1
+    locked_until = 0.0
+    if count >= settings.LOGIN_MAX_FAILED_ATTEMPTS:
+        locked_until = time.monotonic() + settings.LOGIN_LOCKOUT_MINUTES * 60
+    _failed_logins[key] = (count, locked_until)
+
+
+def _clear_failures(key: tuple[str, str]) -> None:
+    _failed_logins.pop(key, None)
+
 
 async def _login_flow(
     db: DBSession,
@@ -23,10 +62,27 @@ async def _login_flow(
     username: str,
     password: str,
 ) -> Token:
+    key = (username.strip().lower(), _client_ip(request))
+    remaining = _lockout_remaining(key)
+    if remaining > 0:
+        await record_audit(
+            db,
+            actor=None,
+            action=AuditAction.login_failed,
+            target_type=AuditTargetType.auth,
+            target_label=f"username={username} (locked out)",
+            request=request,
+            status_code=429,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. Try again in {int(remaining // 60) + 1} minute(s).",
+        )
     user = (
         await db.execute(select(User).where(User.username == username))
     ).scalar_one_or_none()
     if not user or not verify_password(password, user.hashed_password):
+        _register_failure(key)
         await record_audit(
             db,
             actor=user,  # may be None
@@ -51,6 +107,7 @@ async def _login_flow(
             status_code=403,
         )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
+    _clear_failures(key)
     token = create_access_token(user.id, extra={"role": user.role.value})
     await record_audit(
         db,
