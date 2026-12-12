@@ -916,6 +916,8 @@ async def mcp_endpoint(request: Request) -> Response:
 
 
 async def mcp_method_not_allowed(request: Request) -> Response:
+    # Some MCP clients probe with GET first; include the same discovery
+    # header as the 401 response so they can still find the OAuth metadata.
     return JSONResponse(
         {
             "detail": (
@@ -924,4 +926,10 @@ async def mcp_method_not_allowed(request: Request) -> Response:
             )
         },
         status_code=405,
+        headers={
+            "WWW-Authenticate": (
+                "Bearer resource_metadata="
+                f'"{request_origin(request)}/.well-known/oauth-protected-resource"'
+            )
+        },
     )
