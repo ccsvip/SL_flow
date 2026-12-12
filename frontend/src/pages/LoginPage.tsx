@@ -156,10 +156,6 @@ export default function LoginPage() {
                 登 录
               </Button>
             </Form>
-
-            <p className="slf-login-hint">
-              默认账号 <code>admin</code> / <code>admin</code>，首次登录后请尽快修改密码。
-            </p>
           </div>
         </section>
       </div>
