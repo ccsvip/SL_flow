@@ -159,11 +159,14 @@ def _build_payload(schema_cls: type[BaseModel], args: dict[str, Any]) -> BaseMod
     return schema_cls(**fields)
 
 
-def _require_id(args: dict[str, Any], key: str = "id") -> int:
-    value = args.get(key)
-    if value is None:
-        raise ValueError(f"缺少必填参数 {key}")
-    return int(value)
+def _require_id(args: dict[str, Any], *keys: str) -> int:
+    # Accept both the documented "id" and the "<entity>_id" spelling agents
+    # often guess (e.g. task_id), so a naming guess is not a hard failure.
+    for key in keys or ("id",):
+        value = args.get(key)
+        if value is not None:
+            return int(value)
+    raise ValueError(f"缺少必填参数 {keys[0] if keys else 'id'}")
 
 
 def _enum_prop(enum_cls: Any, description: str) -> dict[str, Any]:
@@ -250,9 +253,9 @@ def _crud_tools(
     id_key = f"{entity}_id"
 
     async def _get(ctx: ToolContext, args: dict[str, Any]) -> Any:
-        return await get_fn(_require_id(args), db=ctx.db, user=ctx.user) \
+        return await get_fn(_require_id(args, "id", id_key), db=ctx.db, user=ctx.user) \
             if entity == "memo" else await get_fn(
-                _require_id(args), db=ctx.db, _=ctx.user
+                _require_id(args, "id", id_key), db=ctx.db, _=ctx.user
             )
 
     async def _create(ctx: ToolContext, args: dict[str, Any]) -> Any:
@@ -267,18 +270,18 @@ def _crud_tools(
         payload = _build_payload(update_schema, args)
         if with_request:
             return await update_fn(
-                _require_id(args),
+                _require_id(args, "id", id_key),
                 payload=payload,
                 db=ctx.db,
                 user=ctx.user,
                 request=ctx.request,
             )
         return await update_fn(
-            _require_id(args), payload=payload, db=ctx.db, user=ctx.user
+            _require_id(args, "id", id_key), payload=payload, db=ctx.db, user=ctx.user
         )
 
     async def _delete(ctx: ToolContext, args: dict[str, Any]) -> Any:
-        record_id = _require_id(args)
+        record_id = _require_id(args, "id", id_key)
         if with_request:
             await delete_fn(
                 record_id, db=ctx.db, user=ctx.user, request=ctx.request
