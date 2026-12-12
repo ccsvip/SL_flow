@@ -17,10 +17,13 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    # Login brute-force guard: lock (username, client IP) after N failures
+    LOGIN_MAX_FAILED_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
 
     # Default seeded admin
     DEFAULT_ADMIN_USERNAME: str = "admin"
-    DEFAULT_ADMIN_PASSWORD: str = "admin"
+    DEFAULT_ADMIN_PASSWORD: str = ""  # REQUIRED via env; seed refuses weak/default values
 
     # Storage
     UPLOAD_DIR: str = "/app/uploads"
