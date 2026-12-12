@@ -10,7 +10,7 @@ A modern, ZenTao-inspired project & task management platform.
 
 ## Features
 
-- JWT authentication, password change, default `admin / admin` (change on first login!)
+- JWT authentication, password change, seeded admin from `DEFAULT_ADMIN_USERNAME` / `DEFAULT_ADMIN_PASSWORD` env vars (strong password required on first boot)
 - Roles: `admin` and `user`. Admin can create/manage users; users see same features minus user management.
 - Projects, Stories (requirements), Tasks, Bugs - full CRUD with comments.
 - Multi-file uploads (images & videos), preview & lightbox.
@@ -38,7 +38,7 @@ python -c "import secrets; print('SECRET_KEY=' + secrets.token_urlsafe(48))"
 docker compose up -d --build
 ```
 
-Then open http://localhost:8080 and log in with `admin / admin`.
+Then open http://localhost:8080 and log in with the admin account you set in `.env` (`DEFAULT_ADMIN_USERNAME` / `DEFAULT_ADMIN_PASSWORD`).
 
 > **Windows PowerShell users:** the `>` redirection writes UTF-16 LE which
 > can confuse some shells. Either use git-bash / WSL for the secret-generation

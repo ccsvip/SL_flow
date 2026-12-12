@@ -23,6 +23,33 @@ from app.models import (
     UserRole,
 )
 
+_WEAK_ADMIN_PASSWORDS = {"admin", "password", "admin123", "123456", "change-me", "replace-me"}
+
+
+def _require_strong_admin_password() -> str:
+    """Refuse to seed the default admin with a known/weak password.
+
+    The seeded admin is the first account anyone tries to brute-force;
+    shipping a guessable default (previously documented in the README
+    and shown on old login pages) hands out full access. Require the
+    operator to set DEFAULT_ADMIN_PASSWORD in .env to a strong value.
+    """
+    pw = settings.DEFAULT_ADMIN_PASSWORD or ""
+    weak = (
+        len(pw) < 12
+        or pw.lower() in _WEAK_ADMIN_PASSWORDS
+        or pw.lower() == settings.DEFAULT_ADMIN_USERNAME.lower()
+        or pw.startswith("change-me")
+        or pw.startswith("replace-me")
+    )
+    if weak:
+        raise SystemExit(
+            "[seed] FATAL: DEFAULT_ADMIN_PASSWORD is empty, a placeholder, "
+            "or too weak (<12 chars / known default). Set a strong "
+            "DEFAULT_ADMIN_PASSWORD in .env before first boot."
+        )
+    return pw
+
 
 async def seed() -> None:
     async with AsyncSessionLocal() as db:
@@ -39,11 +66,11 @@ async def seed() -> None:
                 email=None,
                 role=UserRole.admin,
                 is_active=True,
-                hashed_password=hash_password(settings.DEFAULT_ADMIN_PASSWORD),
+                hashed_password=hash_password(_require_strong_admin_password()),
             )
             db.add(admin)
             await db.flush()
-            print(f"[seed] created admin user '{admin.username}' / '{settings.DEFAULT_ADMIN_PASSWORD}'")
+            print(f"[seed] created admin user '{admin.username}' (password from DEFAULT_ADMIN_PASSWORD env)")
         else:
             print(f"[seed] admin user '{admin.username}' already exists - skipped")
 
