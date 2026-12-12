@@ -161,7 +161,17 @@ button.primary{background:#1677ff;border-color:#1677ff;color:#fff}
 _SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Cache-Control": "no-store",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+    # form-action names the origin explicitly: some OAuth clients embed
+    # this page in a sandboxed frame with an opaque origin, where 'self'
+    # no longer matches and the login submit gets blocked. The script/
+    # connect allowances are for Cloudflare's analytics beacon, which
+    # Cloudflare injects into HTML responses on this domain.
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'unsafe-inline'; "
+        "script-src https://static.cloudflareinsights.com; "
+        "connect-src https://cloudflareinsights.com; "
+        "form-action 'self' https://isxm.cn; base-uri 'none'"
+    ),
 }
 
 
