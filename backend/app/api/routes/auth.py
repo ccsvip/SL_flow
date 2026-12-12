@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import time
-
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
@@ -11,6 +9,18 @@ from fastapi import Depends
 
 from app.api.deps import CurrentUser, DBSession
 from app.core.audit import record_audit
+from app.core.login_guard import (
+    clear_failures as _clear_failures,
+)
+from app.core.login_guard import (
+    client_ip as _client_ip,
+)
+from app.core.login_guard import (
+    lockout_remaining as _lockout_remaining,
+)
+from app.core.login_guard import (
+    register_failure as _register_failure,
+)
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.user import User
@@ -18,42 +28,8 @@ from app.schemas.user import LoginRequest, PasswordChange, Token, UserMe, UserOu
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# --- Login brute-force guard -------------------------------------------------
-# In-memory lockout keyed by (username, client IP). The backend runs as a
-# single Uvicorn worker (see entrypoint.sh), so process-local state is
-# sufficient; if the deployment ever scales to multiple workers/replicas,
-# move this to Redis. Successful logins clear the counter.
-_failed_logins: dict[tuple[str, str], tuple[int, float]] = {}
-
-
-def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
-def _lockout_remaining(key: tuple[str, str]) -> float:
-    entry = _failed_logins.get(key)
-    if not entry:
-        return 0.0
-    _, locked_until = entry
-    return max(0.0, locked_until - time.monotonic())
-
-
-def _register_failure(key: tuple[str, str]) -> None:
-    from app.core.config import settings
-
-    count, _ = _failed_logins.get(key, (0, 0.0))
-    count += 1
-    locked_until = 0.0
-    if count >= settings.LOGIN_MAX_FAILED_ATTEMPTS:
-        locked_until = time.monotonic() + settings.LOGIN_LOCKOUT_MINUTES * 60
-    _failed_logins[key] = (count, locked_until)
-
-
-def _clear_failures(key: tuple[str, str]) -> None:
-    _failed_logins.pop(key, None)
+# Login brute-force guard lives in app/core/login_guard.py, shared with
+# the OAuth authorize login form so both doors share one lockout budget.
 
 
 async def _login_flow(

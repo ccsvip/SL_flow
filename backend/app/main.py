@@ -21,6 +21,7 @@ from app.api.routes import (
     mcp_tokens,
     memos,
     notifications,
+    oauth,
     prd,
     projects,
     stories,
@@ -89,6 +90,11 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(api)
+
+    # OAuth 2.1 authorization server for MCP clients: discovery
+    # metadata under /.well-known/, endpoints under /oauth/ (root
+    # paths, proxied by the frontend nginx alongside /api/).
+    app.include_router(oauth.router)
 
     # MCP (agent) endpoint: Streamable HTTP, stateless, personal-token auth.
     app.add_api_route("/api/mcp", mcp_endpoint, methods=["POST"])
