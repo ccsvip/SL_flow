@@ -120,6 +120,74 @@ docker compose logs backend --tail=80           # paste this if still broken
 
 Same logical effect as `recover.sh`, just typed by hand.
 
+## MCP 接入（Agent 控制）
+
+SL Flow 提供 ShowDoc 式的远程 MCP 服务：AI Agent（Claude Code、Cursor
+等）通过 Streamable HTTP 连接后，可以直接读写项目、需求、任务、缺陷、
+备忘录和评论，客户端零安装。
+
+- **端点**：`POST https://isxm.cn/api/mcp`（自托管时为
+  `{你的域名}/api/mcp`，经前端 Nginx 的 `/api/` 代理转发到后端）
+- **鉴权**：个人 Token。在「个人设置 → MCP 接入（Agent 控制）」中
+  添加 Token（每人最多 10 个），明文只显示一次，数据库只存 SHA-256
+  哈希。请求头：`Authorization: Bearer slf_...`
+- **权限**：工具以 Token 所属用户的身份和权限执行，写操作记录审计
+  日志并触发站内通知，与网页端一致。
+- **管理**：设置页可随时**作废** Token（立即失效、不可撤销），或
+  **重置** Token（一键作废旧 Token 并以相同名称生成新 Token，Agent
+  需更新配置）。
+
+### Claude Code 配置（.mcp.json）
+
+```json
+{
+  "mcpServers": {
+    "sl-flow": {
+      "type": "http",
+      "url": "https://isxm.cn/api/mcp",
+      "headers": {
+        "Authorization": "Bearer slf_你的Token"
+      }
+    }
+  }
+}
+```
+
+### Cursor 配置（.cursor/mcp.json）
+
+```json
+{
+  "mcpServers": {
+    "sl-flow": {
+      "url": "https://isxm.cn/api/mcp",
+      "headers": {
+        "Authorization": "Bearer slf_你的Token"
+      }
+    }
+  }
+}
+```
+
+### 工具清单（共 32 个）
+
+- 概览与用户：`get_overview`、`list_users`（只读）
+- 项目：`list_projects`、`get_project`、`create_project`、
+  `update_project`、`delete_project`
+- 需求：`list_stories`、`get_story`、`create_story`、
+  `update_story`、`delete_story`
+- 任务：`list_tasks`、`get_task`、`create_task`、`update_task`、
+  `delete_task`
+- 缺陷：`list_bugs`、`get_bug`、`create_bug`、`update_bug`、
+  `delete_bug`
+- 备忘录（仅自己的）：`list_memos`、`get_memo`、`create_memo`、
+  `update_memo`、`delete_memo`
+- 评论：`list_comments`、`add_comment`
+- 通知与审计：`list_notifications`、`list_audit_logs`
+- 跨模块搜索：`search`（项目/需求/任务/缺陷/备忘录，每类最多 20 条）
+
+删除类工具必须传 `confirm=true` 才会执行。明确不暴露：密钥库
+（api-keys）、数据库备份、用户管理写操作、AI 设置、附件上传。
+
 ## Default Ports
 
 - Frontend: http://localhost:8080

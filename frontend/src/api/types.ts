@@ -539,3 +539,17 @@ export interface MemoUpdateInput {
   category?: string | null;
   pinned?: boolean;
 }
+
+export interface MCPTokenItem {
+  id: number;
+  name: string;
+  token_prefix: string;
+  last_used_at: string | null;
+  created_at: string;
+  revoked_at: string | null;
+}
+
+export interface MCPTokenCreated extends MCPTokenItem {
+  /** Plaintext token, only returned once at creation/reset. */
+  token: string;
+}
