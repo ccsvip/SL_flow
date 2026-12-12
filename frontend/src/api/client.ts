@@ -24,6 +24,8 @@ import type {
   DBBackupPage,
   MemoCreateInput,
   MemoItem,
+  MCPTokenCreated,
+  MCPTokenItem,
   MemoUpdateInput,
   NotificationsPage,
   PRDConvertResult,
@@ -347,4 +349,14 @@ export const memos = {
   update: (id: number, data: MemoUpdateInput) =>
     http.patch<MemoItem>(`/memos/${id}`, data).then((r) => r.data),
   remove: (id: number) => http.delete(`/memos/${id}`).then(() => true),
+};
+
+// --- MCP Tokens ----------------------------------------------------------
+export const mcpTokens = {
+  list: () => http.get<MCPTokenItem[]>("/mcp-tokens").then((r) => r.data),
+  create: (name: string) =>
+    http.post<MCPTokenCreated>("/mcp-tokens", { name }).then((r) => r.data),
+  revoke: (id: number) => http.delete(`/mcp-tokens/${id}`).then(() => true),
+  reset: (id: number) =>
+    http.post<MCPTokenCreated>(`/mcp-tokens/${id}/reset`).then((r) => r.data),
 };
