@@ -161,16 +161,18 @@ button.primary{background:#1677ff;border-color:#1677ff;color:#fff}
 _SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Cache-Control": "no-store",
-    # form-action names the origin explicitly: some OAuth clients embed
-    # this page in a sandboxed frame with an opaque origin, where 'self'
-    # no longer matches and the login submit gets blocked. The script/
-    # connect allowances are for Cloudflare's analytics beacon, which
-    # Cloudflare injects into HTML responses on this domain.
+    # form-action must allow https: generally: it also governs the
+    # redirect chain after submit, and the authorization response
+    # redirects to the client's registered https callback, which varies
+    # per client. Naming only this origin blocked that redirect in the
+    # browser even though the server answered 302. The script/connect
+    # allowances are for Cloudflare's analytics beacon, which Cloudflare
+    # injects into HTML responses on this domain.
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'unsafe-inline'; "
         "script-src https://static.cloudflareinsights.com; "
         "connect-src https://cloudflareinsights.com; "
-        "form-action 'self' https://isxm.cn; base-uri 'none'"
+        "form-action https:; base-uri 'none'"
     ),
 }
 
