@@ -16,6 +16,7 @@ from app.models.ai_setting import AISetting
 from app.models.api_key import APIKey
 from app.models.memo import Memo
 from app.models.mcp_token import MCPToken
+from app.models.oauth import OAuthClient, OAuthCode, OAuthRefreshToken
 from app.models.prd import (
     PRDDocument,
     PRDRequirement,
@@ -63,4 +64,7 @@ __all__ = [
     "PRDPriority",
     "Memo",
     "MCPToken",
+    "OAuthClient",
+    "OAuthCode",
+    "OAuthRefreshToken",
 ]

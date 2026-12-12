@@ -128,16 +128,36 @@ SL Flow 提供 ShowDoc 式的远程 MCP 服务：AI Agent（Claude Code、Cursor
 
 - **端点**：`POST https://isxm.cn/api/mcp`（自托管时为
   `{你的域名}/api/mcp`，经前端 Nginx 的 `/api/` 代理转发到后端）
-- **鉴权**：个人 Token。在「个人设置 → MCP 接入（Agent 控制）」中
-  添加 Token（每人最多 10 个），明文只显示一次，数据库只存 SHA-256
-  哈希。请求头：`Authorization: Bearer slf_...`
+- **鉴权**：两种方式并存——OAuth 登录授权（推荐，见下）或个人
+  Token。在「个人设置 → MCP 接入（Agent 控制）」中添加 Token
+  （每人最多 10 个），明文只显示一次，数据库只存 SHA-256 哈希。
+  请求头：`Authorization: Bearer slf_...`
 - **权限**：工具以 Token 所属用户的身份和权限执行，写操作记录审计
   日志并触发站内通知，与网页端一致。
 - **管理**：设置页可随时**作废** Token（立即失效、不可撤销），或
   **重置** Token（一键作废旧 Token 并以相同名称生成新 Token，Agent
   需更新配置）。
 
-### Claude Code 配置（.mcp.json）
+### OAuth 登录授权（Claude.ai / Claude Code 等自动发现）
+
+支持 OAuth 的 MCP 客户端只需填写端点 URL，无需手动创建 Token：
+客户端会从 401 响应的 `WWW-Authenticate` 头发现授权服务器
+（`/.well-known/oauth-protected-resource` →
+`/.well-known/oauth-authorization-server`），自动动态注册
+（`/oauth/register`），然后打开浏览器让你登录 SL Flow 并确认授权
+（授权码 + PKCE S256）。例如 Claude Code：
+
+```bash
+claude mcp add --transport http sl-flow https://isxm.cn/api/mcp
+```
+
+首次连接时按提示在浏览器完成登录授权即可。签发的 access token
+是普通的 MCP Token（名称为 `OAuth: <客户端名>`），会出现在设置页
+列表中，可随时作废；refresh token 30 天有效并在每次刷新时轮换，
+旧 access token 同步吊销。不支持 OAuth 的客户端继续使用上面的
+个人 Token 方式。
+
+### Claude Code 配置（.mcp.json，个人 Token 方式）
 
 ```json
 {

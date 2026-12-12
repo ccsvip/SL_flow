@@ -38,5 +38,10 @@ class MCPToken(Base, TimestampMixin):
     revoked_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Hard expiry, set for OAuth-issued access tokens (personal tokens
+    # created in Settings leave this NULL = no expiry, revoke manually).
+    expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     user = relationship("User", foreign_keys=[user_id], lazy="joined")

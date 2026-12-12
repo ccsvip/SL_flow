@@ -56,6 +56,7 @@ from app.api.routes import (
     users as users_routes,
 )
 from app.core.db import AsyncSessionLocal
+from app.core.origin import request_origin
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.bug import BugPriority, BugSeverity, BugStatus
 from app.models.comment import CommentTargetType
@@ -108,6 +109,12 @@ async def _authenticate(request: Request, db: AsyncSession) -> Optional[User]:
     if user is None or not user.is_active:
         return None
     now = datetime.now(timezone.utc)
+    if row.expires_at is not None:
+        expires = row.expires_at
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        if expires <= now:
+            return None
     last = row.last_used_at
     if last is not None and last.tzinfo is None:
         last = last.replace(tzinfo=timezone.utc)
@@ -750,7 +757,11 @@ def _rpc_result(request_id: Any, result: Any) -> JSONResponse:
 
 
 def _rpc_error(
-    request_id: Any, code: int, message: str, http_status: int = 200
+    request_id: Any,
+    code: int,
+    message: str,
+    http_status: int = 200,
+    headers: Optional[dict[str, str]] = None,
 ) -> JSONResponse:
     return JSONResponse(
         {
@@ -759,6 +770,7 @@ def _rpc_error(
             "error": {"code": code, "message": message},
         },
         status_code=http_status,
+        headers=headers,
     )
 
 
@@ -845,13 +857,24 @@ async def mcp_endpoint(request: Request) -> Response:
     async with AsyncSessionLocal() as db:
         user = await _authenticate(request, db)
         if user is None:
+            # RFC 9728 challenge: point OAuth-capable clients at the
+            # protected-resource metadata so they can discover the
+            # authorization server and start the login flow. Personal
+            # tokens keep working for clients that send one directly.
+            origin = request_origin(request)
             return _rpc_error(
                 request_id,
                 -32001,
                 "Unauthorized: 需要有效的 MCP Token"
                 "（Authorization: Bearer slf_...），"
-                "可在 SL Flow 设置页创建",
+                "可在 SL Flow 设置页创建，或通过 OAuth 登录授权",
                 http_status=401,
+                headers={
+                    "WWW-Authenticate": (
+                        "Bearer resource_metadata="
+                        f'"{origin}/.well-known/oauth-protected-resource"'
+                    )
+                },
             )
 
         if method.startswith("notifications/"):
