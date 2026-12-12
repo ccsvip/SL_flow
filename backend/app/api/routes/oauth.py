@@ -57,6 +57,7 @@ logger = logging.getLogger("slflow.oauth")
 router = APIRouter(tags=["oauth"])
 
 SCOPE = "mcp"
+SUPPORTED_SCOPES = ["mcp", "offline_access"]
 CODE_TTL = timedelta(minutes=10)
 REFRESH_TTL = timedelta(days=30)
 ACCESS_TOKEN_TTL_SECONDS = 60 * 60  # 1 hour; clients refresh with the 30-day refresh token
@@ -234,7 +235,7 @@ async def protected_resource_metadata(request: Request) -> JSONResponse:
             "resource": f"{origin}/api/mcp",
             "authorization_servers": [origin],
             "bearer_methods_supported": ["header"],
-            "scopes_supported": [SCOPE],
+            "scopes_supported": SUPPORTED_SCOPES,
         }
     )
 
@@ -252,7 +253,7 @@ async def authorization_server_metadata(request: Request) -> JSONResponse:
             "grant_types_supported": ["authorization_code", "refresh_token"],
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none", "client_secret_post"],
-            "scopes_supported": [SCOPE],
+            "scopes_supported": SUPPORTED_SCOPES,
         }
     )
 
@@ -378,9 +379,15 @@ async def _validate_authorize_params(
             state,
         )
     scope = params.get("scope")
-    if scope and SCOPE not in scope.split():
+    # Accept "mcp" and/or "offline_access" (some clients, e.g. Amazon
+    # Quick, request offline_access to get a refresh token). Unknown
+    # scopes are rejected only when none of the supported ones appear.
+    if scope and not (set(scope.split()) & set(SUPPORTED_SCOPES)):
         return None, _error_redirect(
-            redirect_uri, "invalid_scope", f"scope 仅支持 {SCOPE}", state
+            redirect_uri,
+            "invalid_scope",
+            f"scope 仅支持 {' '.join(SUPPORTED_SCOPES)}",
+            state,
         )
     return client, None
 
