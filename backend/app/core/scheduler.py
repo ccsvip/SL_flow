@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import desc, select
 
@@ -28,12 +29,14 @@ from app.core.backup import (
     sha256_of,
 )
 from app.core.config import settings
+from app.core.daily_quote import ensure_today_quote, fetch_and_store_daily_quote
 from app.core.db import AsyncSessionLocal
 from app.models.db_backup import BackupKind, BackupStatus, BackupSetting, DBBackup
 
 logger = logging.getLogger("slflow.scheduler")
 
 JOB_ID = "scheduled-backup"
+DAILY_QUOTE_JOB_ID = "daily-quote"
 _scheduler: Optional[AsyncIOScheduler] = None
 _lock = asyncio.Lock()
 
@@ -170,6 +173,19 @@ async def start_scheduler() -> None:
     _scheduler = AsyncIOScheduler(timezone="UTC")
     _scheduler.start()
     await reschedule()
+    # Daily quote marquee: fetch at 08:00 Asia/Shanghai; the daily DB
+    # write also keeps the free-tier Supabase project from pausing.
+    _scheduler.add_job(
+        fetch_and_store_daily_quote,
+        trigger=CronTrigger(hour=8, minute=0, timezone="Asia/Shanghai"),
+        id=DAILY_QUOTE_JOB_ID,
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    logger.info("[scheduler] daily-quote job scheduled 08:00 Asia/Shanghai")
+    # Catch up immediately if today's quote is missing (e.g. first deploy).
+    await ensure_today_quote()
 
 
 async def shutdown_scheduler() -> None:
