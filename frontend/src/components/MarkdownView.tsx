@@ -12,6 +12,10 @@ import sql from "highlight.js/lib/languages/sql";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
+// JetBrains Mono (PyCharm default editor font), self-hosted latin subsets.
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
 
 /**
  * Markdown renderer (react-markdown + remark-gfm + rehype-highlight).
