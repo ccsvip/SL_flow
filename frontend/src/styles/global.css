@@ -1,5 +1,6 @@
 :root {
   --accent: #1677ff;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * {
@@ -593,7 +594,8 @@ a {
   background: rgba(125, 125, 140, 0.18);
   padding: 1px 6px;
   border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-code);
+  font-feature-settings: "liga" 1, "calt" 1;
   font-size: 90%;
 }
 .slf-md-code-wrap {
@@ -617,7 +619,7 @@ a {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(226, 232, 240, 0.58);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-code);
 }
 .slf-md-copy {
   appearance: none;
@@ -640,6 +642,8 @@ a {
   color: #b7eb8f;
 }
 .slf-md pre.slf-md-code {
+  font-family: var(--font-code);
+  font-feature-settings: "liga" 1, "calt" 1;
   background: transparent;
   color: #e2e8f0;
   padding: 10px 14px;
@@ -1451,9 +1455,10 @@ a {
   box-shadow: none !important;
   border-radius: 0 !important;
   padding: 16px 20px !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-family: var(--font-code) !important;
+  font-feature-settings: "liga" 1, "calt" 1;
   font-size: 13px !important;
-  line-height: 1.7 !important;
+  line-height: 1.6 !important;
   background: transparent !important;
 }
 .slf-memo-preview {

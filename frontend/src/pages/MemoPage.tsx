@@ -745,7 +745,11 @@ export default function MemoPage() {
             setCreateForm((f) => ({ ...f, content: e.target.value }))
           }
           rows={6}
-          style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}
+          style={{
+            fontFamily:
+              '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            fontFeatureSettings: '"liga" 1, "calt" 1',
+          }}
         />
       </div>
     </Modal>
