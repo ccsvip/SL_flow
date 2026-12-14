@@ -16,6 +16,7 @@ from app.api.routes import (
     bugs,
     calendar,
     comments,
+    daily_quote,
     dashboard,
     db_backups,
     mcp_tokens,
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     api.include_router(db_backups.router)
     api.include_router(memos.router)
     api.include_router(mcp_tokens.router)
+    api.include_router(daily_quote.router)
 
     @api.get("/healthz")
     async def healthz() -> dict[str, str]:

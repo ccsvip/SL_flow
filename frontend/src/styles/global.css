@@ -1530,3 +1530,37 @@ a {
     flex: 1 1 100% !important;
   }
 }
+
+/* Daily quote marquee bar (top of layout, above header) */
+.slf-daily-quote-bar {
+  height: 30px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.12), rgba(236, 72, 153, 0.12));
+  border-bottom: 1px solid rgba(125, 125, 140, 0.15);
+  white-space: nowrap;
+}
+.slf-daily-quote-track {
+  display: inline-flex;
+  animation: slf-daily-quote-scroll 40s linear infinite;
+  will-change: transform;
+}
+.slf-daily-quote-bar:hover .slf-daily-quote-track {
+  animation-play-state: paused;
+}
+.slf-daily-quote-text {
+  padding-right: 80px;
+  font-size: 13px;
+  line-height: 30px;
+  color: inherit;
+  opacity: 0.85;
+}
+@keyframes slf-daily-quote-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
