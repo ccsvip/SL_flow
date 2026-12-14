@@ -1475,7 +1475,7 @@ a {
   flex: 1;
 }
 .slf-memo-preview.is-read .slf-memo-preview-inner {
-  max-width: 820px;
+  max-width: 1024px;
   padding: 24px 32px 64px;
 }
 .slf-memo-preview.is-read .slf-md {
