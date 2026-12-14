@@ -3,6 +3,7 @@ import { Layout } from "antd";
 import { Outlet } from "react-router-dom";
 
 import AppHeader from "./AppHeader";
+import DailyQuoteBar from "./DailyQuoteBar";
 import AppSider from "./AppSider";
 import { useUIStore } from "@/store/ui";
 
@@ -14,6 +15,7 @@ export default function AppLayout() {
     <Layout style={{ minHeight: "100vh" }}>
       <AppSider />
       <Layout style={{ marginLeft: collapsed ? 72 : 232, transition: "margin-left 0.2s" }}>
+        <DailyQuoteBar />
         <AppHeader />
         <Content>
           <Outlet />

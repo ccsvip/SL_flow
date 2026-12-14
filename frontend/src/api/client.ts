@@ -22,6 +22,11 @@ import type {
   DashboardOverview,
   DBBackup,
   DBBackupPage,
+  MemoCreateInput,
+  MemoItem,
+  MCPTokenCreated,
+  MCPTokenItem,
+  MemoUpdateInput,
   NotificationsPage,
   PRDConvertResult,
   PRDDocument,
@@ -38,10 +43,8 @@ import type {
   Project,
   RestoreResult,
   Story,
-  SystemVersion,
   Task,
   Token,
-  UpdateInfo,
   User,
 } from "./types";
 
@@ -302,17 +305,6 @@ export const prd = {
     http.delete(`/prd/requirements/${req_id}`).then(() => true),
 };
 
-// --- System --------------------------------------------------------------
-export const system = {
-  version: () => http.get<SystemVersion>("/system/version").then((r) => r.data),
-  checkUpdate: () => http.post<UpdateInfo>("/system/check-update").then((r) => r.data),
-  applyUpdate: () =>
-    http
-      .post<{ status: string; message: string }>("/system/apply-update")
-      .then((r) => r.data),
-  updateLog: () => http.get<{ log: string }>("/system/update-log").then((r) => r.data),
-};
-
 // --- Audit logs ----------------------------------------------------------
 export const auditLogs = {
   list: (params?: AuditLogQuery) =>
@@ -346,7 +338,25 @@ export const dbBackups = {
     http.patch<BackupSetting>("/db-backups/settings", data).then((r) => r.data),
 };
 
-// --- Ops dashboard -------------------------------------------------------
-export const ops = {
-  overview: () => http.get<import("./types").OpsOverview>("/ops/overview").then((r) => r.data),
+// --- Memos ---------------------------------------------------------------
+export const memos = {
+  list: (params?: { q?: string; category?: string }) =>
+    http.get<MemoItem[]>("/memos", { params }).then((r) => r.data),
+  categories: () =>
+    http.get<string[]>("/memos/categories").then((r) => r.data),
+  create: (data: MemoCreateInput) =>
+    http.post<MemoItem>("/memos", data).then((r) => r.data),
+  update: (id: number, data: MemoUpdateInput) =>
+    http.patch<MemoItem>(`/memos/${id}`, data).then((r) => r.data),
+  remove: (id: number) => http.delete(`/memos/${id}`).then(() => true),
+};
+
+// --- MCP Tokens ----------------------------------------------------------
+export const mcpTokens = {
+  list: () => http.get<MCPTokenItem[]>("/mcp-tokens").then((r) => r.data),
+  create: (name: string) =>
+    http.post<MCPTokenCreated>("/mcp-tokens", { name }).then((r) => r.data),
+  revoke: (id: number) => http.delete(`/mcp-tokens/${id}`).then(() => true),
+  reset: (id: number) =>
+    http.post<MCPTokenCreated>(`/mcp-tokens/${id}/reset`).then((r) => r.data),
 };

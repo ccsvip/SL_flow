@@ -179,38 +179,6 @@ export interface DashboardOverview {
   mine: { tasks: number; bugs: number; stories: number };
 }
 
-export interface SystemVersion {
-  app_version: string;
-  hot_reload_enabled: boolean;
-  git: {
-    available: boolean;
-    branch?: string | null;
-    local_commit?: string | null;
-    local_message?: string;
-    local_author?: string;
-    local_date?: string;
-    reason?: string;
-  };
-}
-
-export interface UpdateInfo {
-  available: boolean;
-  path?: string;
-  branch?: string | null;
-  local_commit?: string | null;
-  local_message?: string;
-  local_author?: string;
-  local_date?: string;
-  remote_available?: boolean;
-  remote_commit?: string;
-  remote_message?: string;
-  remote_author?: string;
-  remote_date?: string;
-  update_available?: boolean;
-  incoming_commits?: string[];
-  reason?: string;
-}
-
 export type AuditAction =
   | "create"
   | "update"
@@ -218,7 +186,8 @@ export type AuditAction =
   | "login"
   | "login_failed"
   | "logout"
-  | "password_change";
+  | "password_change"
+  | "reveal";
 
 export type AuditTargetType =
   | "project"
@@ -544,78 +513,43 @@ export interface PRDRequirementCreate {
   order_index?: number;
 }
 
-// --- Ops dashboard -------------------------------------------------------
-export interface OpsHostInfo {
-  available: boolean;
-  reason?: string;
-  ncpu?: number | null;
-  mem_total?: number | null;
-  kernel?: string | null;
-  os?: string | null;
-  arch?: string | null;
-  server_version?: string | null;
-  containers?: number | null;
-  containers_running?: number | null;
-  containers_stopped?: number | null;
-  images?: number | null;
-  name?: string | null;
-}
-export interface OpsContainerState {
-  name: string;
-  image: string;
-  state: string;
-  status: string;
-  created_at?: string;
-  running_for?: string;
-  ports?: string;
-}
-export interface OpsContainerStat {
-  name: string;
-  cpu_percent: number;
-  mem_used: number;
-  mem_limit: number;
-  mem_percent: number;
-  net_io?: string;
-  block_io?: string;
-  pids?: string | number;
-}
-export interface OpsTopTable {
-  table: string;
-  size_bytes: number;
-  rows: number;
-}
-export interface OpsDatabase {
-  name?: string;
-  size_bytes?: number;
-  version?: string;
-  connections_active?: number;
-  connections_max?: number;
-  top_tables?: OpsTopTable[];
-}
-export interface OpsRecentAudit {
+// Memos ---------------------------------------------------------------------
+
+export interface MemoItem {
   id: number;
-  action?: string | null;
-  actor_id?: number | null;
-  target_type?: string | null;
-  target_id?: number | null;
-  created_at?: string | null;
+  title: string;
+  content: string | null;
+  category: string | null;
+  pinned: boolean;
+  owner_id: number;
+  created_at: string;
+  updated_at: string;
 }
-export interface OpsSecurity {
-  users_total?: number;
-  users_active?: number;
-  users_admin?: number;
-  audit_24h?: number;
-  audit_7d?: number;
-  failed_logins_24h?: number;
-  recent_audit?: OpsRecentAudit[];
+
+export interface MemoCreateInput {
+  title: string;
+  content?: string | null;
+  category?: string | null;
+  pinned?: boolean;
 }
-export interface OpsOverview {
-  generated_at: string;
-  elapsed_ms: number;
-  host: OpsHostInfo;
-  containers: OpsContainerState[];
-  container_stats: OpsContainerStat[];
-  database: OpsDatabase;
-  security: OpsSecurity;
-  compose_project: string;
+
+export interface MemoUpdateInput {
+  title?: string;
+  content?: string | null;
+  category?: string | null;
+  pinned?: boolean;
+}
+
+export interface MCPTokenItem {
+  id: number;
+  name: string;
+  token_prefix: string;
+  last_used_at: string | null;
+  created_at: string;
+  revoked_at: string | null;
+}
+
+export interface MCPTokenCreated extends MCPTokenItem {
+  /** Plaintext token, only returned once at creation/reset. */
+  token: string;
 }

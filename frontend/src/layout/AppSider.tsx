@@ -10,12 +10,11 @@ import {
   CalendarOutlined,
   TeamOutlined,
   SettingOutlined,
-  CloudSyncOutlined,
   HistoryOutlined,
   KeyOutlined,
   ThunderboltOutlined,
   ReadOutlined,
-  MonitorOutlined,
+  BookOutlined,
 } from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -40,8 +39,8 @@ export default function AppSider() {
       { key: "/tasks", icon: <CheckSquareOutlined />, label: "任务" },
       { key: "/bugs", icon: <BugOutlined />, label: "缺陷" },
       { key: "/calendar", icon: <CalendarOutlined />, label: "日历" },
+      { key: "/memos", icon: <BookOutlined />, label: "备忘录" },
       { key: "/audit-logs", icon: <HistoryOutlined />, label: "操作日志" },
-      { key: "/system", icon: <CloudSyncOutlined />, label: "版本与更新" },
       { key: "/settings", icon: <SettingOutlined />, label: "个人设置" },
     ];
     if (role === "admin") {
@@ -54,7 +53,6 @@ export default function AppSider() {
         base.length - 1,
         0,
         { key: "/ai-settings", icon: <ThunderboltOutlined />, label: "AI 设置" },
-        { key: "/ops", icon: <MonitorOutlined />, label: "运维看板" },
       );
     }
     return base;

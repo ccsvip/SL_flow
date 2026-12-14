@@ -9,12 +9,27 @@ from fastapi import Depends
 
 from app.api.deps import CurrentUser, DBSession
 from app.core.audit import record_audit
+from app.core.login_guard import (
+    clear_failures as _clear_failures,
+)
+from app.core.login_guard import (
+    client_ip as _client_ip,
+)
+from app.core.login_guard import (
+    lockout_remaining as _lockout_remaining,
+)
+from app.core.login_guard import (
+    register_failure as _register_failure,
+)
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.user import User
 from app.schemas.user import LoginRequest, PasswordChange, Token, UserMe, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Login brute-force guard lives in app/core/login_guard.py, shared with
+# the OAuth authorize login form so both doors share one lockout budget.
 
 
 async def _login_flow(
@@ -23,10 +38,27 @@ async def _login_flow(
     username: str,
     password: str,
 ) -> Token:
+    key = (username.strip().lower(), _client_ip(request))
+    remaining = _lockout_remaining(key)
+    if remaining > 0:
+        await record_audit(
+            db,
+            actor=None,
+            action=AuditAction.login_failed,
+            target_type=AuditTargetType.auth,
+            target_label=f"username={username} (locked out)",
+            request=request,
+            status_code=429,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. Try again in {int(remaining // 60) + 1} minute(s).",
+        )
     user = (
         await db.execute(select(User).where(User.username == username))
     ).scalar_one_or_none()
     if not user or not verify_password(password, user.hashed_password):
+        _register_failure(key)
         await record_audit(
             db,
             actor=user,  # may be None
@@ -51,6 +83,7 @@ async def _login_flow(
             status_code=403,
         )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
+    _clear_failures(key)
     token = create_access_token(user.id, extra={"role": user.role.value})
     await record_audit(
         db,

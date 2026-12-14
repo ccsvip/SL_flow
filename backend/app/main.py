@@ -16,19 +16,22 @@ from app.api.routes import (
     bugs,
     calendar,
     comments,
+    daily_quote,
     dashboard,
     db_backups,
+    mcp_tokens,
+    memos,
     notifications,
-    ops,
+    oauth,
     prd,
     projects,
     stories,
-    system,
     tasks,
     users,
 )
 from app.core.config import settings
 from app.core.scheduler import shutdown_scheduler, start_scheduler
+from app.mcp_server import mcp_endpoint, mcp_method_not_allowed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s :: %(message)s")
 logger = logging.getLogger("slflow")
@@ -78,16 +81,26 @@ def create_app() -> FastAPI:
     api.include_router(api_keys.router)
     api.include_router(prd.router)
     api.include_router(dashboard.router)
-    api.include_router(ops.router)
-    api.include_router(system.router)
     api.include_router(audit_logs.router)
     api.include_router(db_backups.router)
+    api.include_router(memos.router)
+    api.include_router(mcp_tokens.router)
+    api.include_router(daily_quote.router)
 
     @api.get("/healthz")
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
     app.include_router(api)
+
+    # OAuth 2.1 authorization server for MCP clients: discovery
+    # metadata under /.well-known/, endpoints under /oauth/ (root
+    # paths, proxied by the frontend nginx alongside /api/).
+    app.include_router(oauth.router)
+
+    # MCP (agent) endpoint: Streamable HTTP, stateless, personal-token auth.
+    app.add_api_route("/api/mcp", mcp_endpoint, methods=["POST"])
+    app.add_api_route("/api/mcp", mcp_method_not_allowed, methods=["GET"])
 
     @app.exception_handler(Exception)
     async def unhandled(request, exc):  # pragma: no cover
