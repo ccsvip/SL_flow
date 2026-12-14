@@ -642,10 +642,11 @@ a {
 .slf-md pre.slf-md-code {
   background: transparent;
   color: #e2e8f0;
-  padding: 14px 16px;
+  padding: 10px 14px;
   border-radius: 0;
   overflow: auto;
   font-size: 13px;
+  line-height: 1.6;
   margin: 0;
   position: relative;
 }
@@ -1256,9 +1257,10 @@ a {
   background: rgba(125, 125, 140, 0.1);
 }
 .slf-memo-cat-item.is-active {
-  background: var(--accent);
-  color: #fff;
+  background: rgba(22, 119, 255, 0.1);
+  color: var(--accent);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(22, 119, 255, 0.3);
 }
 .slf-memo-cat-label {
   display: inline-flex;
@@ -1274,7 +1276,7 @@ a {
   flex-shrink: 0;
 }
 .slf-memo-cat-item.is-active .slf-memo-cat-count {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 [data-theme="dark"] .slf-memo-cat-item {
   color: rgba(255, 255, 255, 0.7);
@@ -1351,8 +1353,10 @@ a {
   font-size: 12px;
   color: rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
   margin-bottom: 6px;
   line-height: 1.5;
 }
@@ -1466,8 +1470,8 @@ a {
   flex: 1;
 }
 .slf-memo-preview.is-read .slf-memo-preview-inner {
-  max-width: none;
-  padding: 24px 40px 64px;
+  max-width: 820px;
+  padding: 24px 32px 64px;
 }
 .slf-memo-preview.is-read .slf-md {
   font-size: 15px;
@@ -1481,7 +1485,7 @@ a {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 6px 16px;
+  padding: 8px 20px;
   border-top: 1px solid rgba(125, 125, 140, 0.12);
   font-size: 11px;
   color: rgba(0, 0, 0, 0.4);
@@ -1563,4 +1567,111 @@ a {
   to {
     transform: translateX(-50%);
   }
+}
+
+/* --- Markdown extras: task list, images, syntax highlight theme --- */
+.slf-md .contains-task-list {
+  list-style: none;
+  padding-left: 4px;
+}
+.slf-md-task-checkbox {
+  margin-right: 7px;
+  accent-color: var(--accent);
+  vertical-align: -1px;
+}
+.slf-md-img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+/* highlight.js theme tuned to the dark slate code block (#0f172a) */
+.slf-md-code .hljs-comment,
+.slf-md-code .hljs-quote { color: #7d8aa5; font-style: italic; }
+.slf-md-code .hljs-keyword,
+.slf-md-code .hljs-selector-tag,
+.slf-md-code .hljs-doctag,
+.slf-md-code .hljs-template-tag { color: #c792ea; }
+.slf-md-code .hljs-string,
+.slf-md-code .hljs-regexp,
+.slf-md-code .hljs-addition { color: #a5d6a7; }
+.slf-md-code .hljs-number,
+.slf-md-code .hljs-literal { color: #f78c6c; }
+.slf-md-code .hljs-title,
+.slf-md-code .hljs-title.function_,
+.slf-md-code .hljs-section { color: #82aaff; }
+.slf-md-code .hljs-title.class_,
+.slf-md-code .hljs-type,
+.slf-md-code .hljs-built_in { color: #ffcb6b; }
+.slf-md-code .hljs-attr,
+.slf-md-code .hljs-attribute,
+.slf-md-code .hljs-variable,
+.slf-md-code .hljs-template-variable,
+.slf-md-code .hljs-selector-id,
+.slf-md-code .hljs-selector-class { color: #7fdbca; }
+.slf-md-code .hljs-name,
+.slf-md-code .hljs-tag { color: #f07178; }
+.slf-md-code .hljs-params,
+.slf-md-code .hljs-property { color: #addb67; }
+.slf-md-code .hljs-meta,
+.slf-md-code .hljs-symbol,
+.slf-md-code .hljs-bullet,
+.slf-md-code .hljs-link { color: #89ddff; }
+.slf-md-code .hljs-deletion { color: #ef9a9a; }
+.slf-md-code .hljs-emphasis { font-style: italic; }
+.slf-md-code .hljs-strong { font-weight: 700; }
+
+/* --- Memo editor markdown toolbar / TOC / toolbar divider --- */
+.slf-memo-md-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  border-bottom: 1px solid rgba(125, 125, 140, 0.12);
+}
+.slf-memo-tool-text {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.slf-memo-toolbar-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 8px;
+  background: rgba(125, 125, 140, 0.3);
+}
+.slf-memo-toc {
+  border: 1px solid rgba(125, 125, 140, 0.2);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 18px;
+  background: rgba(125, 125, 140, 0.05);
+}
+.slf-memo-toc-toggle {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: inherit;
+  padding: 2px 0;
+}
+.slf-memo-toc-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.slf-memo-toc-item {
+  font-size: 13px;
+  line-height: 1.9;
+  color: rgba(0, 0, 0, 0.65);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.slf-memo-toc-item:hover {
+  color: var(--accent);
+  background: rgba(22, 119, 255, 0.06);
+}
+[data-theme="dark"] .slf-memo-toc-item {
+  color: rgba(255, 255, 255, 0.65);
 }
