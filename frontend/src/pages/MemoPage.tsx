@@ -1,6 +1,7 @@
 import React from "react";
 import {
   App as AntdApp,
+  AutoComplete,
   Button,
   Empty,
   Input,
@@ -23,12 +24,19 @@ import {
   PlusOutlined,
   ReadOutlined,
   SearchOutlined,
+  BoldOutlined,
+  CodeOutlined,
+  LinkOutlined,
+  OrderedListOutlined,
+  TableOutlined,
+  UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { memos } from "@/api/client";
 import { extractError } from "@/api/http";
-import MarkdownView from "@/components/MarkdownView";
+import MarkdownView, { extractHeadings } from "@/components/MarkdownView";
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { fromNow } from "@/utils/format";
 import type { MemoItem } from "@/api/types";
 
@@ -36,6 +44,30 @@ const ALL_CATEGORY = "__all__";
 const UNCATEGORIZED = "__none__";
 
 type ViewMode = "read" | "split" | "edit";
+
+/** Plain-text excerpt for list cards: strip markdown, mask secrets. */
+function memoExcerpt(content: string): string {
+  let text = content
+    .replace(/```[\s\S]*?```/g, " [代码] ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " [图片] ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/^\s*[-*+]\s+\[[ xX]\]\s+/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/^\s*\d+\.\s+/gm, "")
+    .replace(/\|/g, " ")
+    .replace(/[*_`~]/g, "");
+  // Mask credential-looking values so list previews never leak secrets.
+  text = text
+    .replace(
+      /((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|密码|密钥|口令)\s*[:：=]\s*)\S+/gi,
+      "$1••••••",
+    )
+    .replace(/\b(?:sk|slf|ghp|gho|AKIA)[-_][A-Za-z0-9_-]{8,}\b/g, "••••••")
+    .replace(/\b[A-Za-z0-9_\-]{32,}\b/g, "••••••");
+  return text.replace(/\s+/g, " ").trim().slice(0, 90);
+}
 
 export default function MemoPage() {
   const qc = useQueryClient();
@@ -46,7 +78,9 @@ export default function MemoPage() {
   const [searchQ, setSearchQ] = React.useState("");
   const [activeMemoId, setActiveMemoId] = React.useState<number | null>(null);
   const [viewMode, setViewMode] = React.useState<ViewMode>("read");
-  const [readNavOpen, setReadNavOpen] = React.useState(false);
+  const [navOpen, setNavOpen] = React.useState(true);
+  const [tocOpen, setTocOpen] = React.useState(true);
+  const textareaRef = React.useRef<TextAreaRef>(null);
 
   // --- Editor local state (synced when active memo changes) --------------
   const [editTitle, setEditTitle] = React.useState("");
@@ -69,34 +103,40 @@ export default function MemoPage() {
     staleTime: 10_000,
   });
 
-  const { data: allMemos = [], isLoading } = useQuery({
-    queryKey: ["memos", { q: searchQ || undefined }],
-    queryFn: () => memos.list({ q: searchQ || undefined }),
+  // Unfiltered list drives category counts + selection so searching never
+  // zeroes the counts or drops the currently open memo.
+  const { data: allMemos = [] } = useQuery({
+    queryKey: ["memos", "all"],
+    queryFn: () => memos.list(),
   });
+  const { data: searchedMemos, isLoading } = useQuery({
+    queryKey: ["memos", { q: searchQ }],
+    queryFn: () => memos.list({ q: searchQ }),
+    enabled: searchQ.trim().length > 0,
+  });
+  const listSource = searchQ.trim() ? searchedMemos || [] : allMemos;
 
   // Filter memos by selected category on the client (the backend supports
   // it too, but we want the sidebar counts to stay stable when switching).
   const filteredMemos = React.useMemo(() => {
-    if (activeCategory === ALL_CATEGORY) return allMemos;
+    if (activeCategory === ALL_CATEGORY) return listSource;
     if (activeCategory === UNCATEGORIZED)
-      return allMemos.filter((m) => !m.category);
-    return allMemos.filter((m) => m.category === activeCategory);
-  }, [allMemos, activeCategory]);
+      return listSource.filter((m) => !m.category);
+    return listSource.filter((m) => m.category === activeCategory);
+  }, [listSource, activeCategory]);
 
   const activeMemo = React.useMemo(
-    () => filteredMemos.find((m) => m.id === activeMemoId) || null,
-    [filteredMemos, activeMemoId],
+    () => allMemos.find((m) => m.id === activeMemoId) || null,
+    [allMemos, activeMemoId],
   );
 
-  // Auto-select first memo when the list changes and nothing is selected.
+  // Auto-select first memo only when nothing is selected; never clear the
+  // selection because a search/category filter came back empty.
   React.useEffect(() => {
-    if (filteredMemos.length > 0 && !activeMemo) {
+    if (activeMemoId === null && filteredMemos.length > 0) {
       setActiveMemoId(filteredMemos[0].id);
     }
-    if (filteredMemos.length === 0) {
-      setActiveMemoId(null);
-    }
-  }, [filteredMemos, activeMemo]);
+  }, [filteredMemos, activeMemoId]);
 
   // Sync editor fields when switching memo.
   React.useEffect(() => {
@@ -224,6 +264,91 @@ export default function MemoPage() {
     return map;
   }, [allMemos]);
 
+  // --- Editor toolbar helpers (operate on textarea selection) ------------
+  const applyEdit = (
+    transform: (value: string, start: number, end: number) => {
+      text: string;
+      selStart: number;
+      selEnd: number;
+    },
+  ) => {
+    const ta = textareaRef.current?.resizableTextArea?.textArea;
+    const start = ta?.selectionStart ?? editContent.length;
+    const end = ta?.selectionEnd ?? editContent.length;
+    const { text, selStart, selEnd } = transform(editContent, start, end);
+    setEditContent(text);
+    setDirty(true);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current?.resizableTextArea?.textArea;
+      el?.focus();
+      el?.setSelectionRange(selStart, selEnd);
+    });
+  };
+  const wrapSelection = (before: string, after: string, placeholder: string) =>
+    applyEdit((value, start, end) => {
+      const selected = value.slice(start, end) || placeholder;
+      const text =
+        value.slice(0, start) + before + selected + after + value.slice(end);
+      return {
+        text,
+        selStart: start + before.length,
+        selEnd: start + before.length + selected.length,
+      };
+    });
+  const prefixLines = (prefix: string | ((i: number) => string)) =>
+    applyEdit((value, start, end) => {
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      const segment = value.slice(lineStart, end);
+      const lines = segment.split("\n");
+      const replaced = lines
+        .map((line, i) =>
+          (typeof prefix === "function" ? prefix(i) : prefix) + line,
+        )
+        .join("\n");
+      const text = value.slice(0, lineStart) + replaced + value.slice(end);
+      return { text, selStart: lineStart, selEnd: lineStart + replaced.length };
+    });
+  const insertBlock = (block: string) =>
+    applyEdit((value, start, end) => {
+      const needsLead = start > 0 && value[start - 1] !== "\n";
+      const inserted = (needsLead ? "\n\n" : "") + block + "\n";
+      const text = value.slice(0, start) + inserted + value.slice(end);
+      const cursor = start + inserted.length;
+      return { text, selStart: cursor, selEnd: cursor };
+    });
+
+  const editorTools: Array<{
+    title: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+  }> = [
+    { title: "加粗", icon: <BoldOutlined />, onClick: () => wrapSelection("**", "**", "加粗文本") },
+    { title: "二级标题", icon: <span className="slf-memo-tool-text">H2</span>, onClick: () => prefixLines("## ") },
+    { title: "三级标题", icon: <span className="slf-memo-tool-text">H3</span>, onClick: () => prefixLines("### ") },
+    { title: "无序列表", icon: <UnorderedListOutlined />, onClick: () => prefixLines("- ") },
+    { title: "有序列表", icon: <OrderedListOutlined />, onClick: () => prefixLines((i) => `${i + 1}. `) },
+    { title: "任务清单", icon: <span className="slf-memo-tool-text">☑</span>, onClick: () => prefixLines("- [ ] ") },
+    { title: "行内代码", icon: <CodeOutlined />, onClick: () => wrapSelection("`", "`", "code") },
+    {
+      title: "代码块",
+      icon: <span className="slf-memo-tool-text">{"</>"}</span>,
+      onClick: () => insertBlock("```bash\n# 在此输入代码\n```"),
+    },
+    { title: "链接", icon: <LinkOutlined />, onClick: () => wrapSelection("[", "](https://)", "链接文本") },
+    {
+      title: "表格",
+      icon: <TableOutlined />,
+      onClick: () =>
+        insertBlock("| 列1 | 列2 |\n| --- | --- |\n| 内容 | 内容 |"),
+    },
+    { title: "引用", icon: <span className="slf-memo-tool-text">❝</span>, onClick: () => prefixLines("> ") },
+  ];
+
+  const headings = React.useMemo(
+    () => extractHeadings(editContent),
+    [editContent],
+  );
+
   // --- Render: left sidebar (categories) ----------------------------------
   const renderSidebar = () => (
     <aside className="slf-memo-sidebar">
@@ -318,9 +443,24 @@ export default function MemoPage() {
         ) : filteredMemos.length === 0 ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="暂无备忘录"
+            description={searchQ.trim() ? "没有匹配的备忘录" : "暂无备忘录"}
             style={{ marginTop: 40 }}
-          />
+          >
+            {searchQ.trim() ? (
+              <Button size="small" onClick={() => setSearchQ("")}>
+                清除搜索
+              </Button>
+            ) : (
+              <Button
+                size="small"
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setCreateOpen(true)}
+              >
+                新建备忘录
+              </Button>
+            )}
+          </Empty>
         ) : (
           filteredMemos.map((memo) => {
             const isActive = memo.id === activeMemoId;
@@ -338,7 +478,7 @@ export default function MemoPage() {
                 </div>
                 {memo.content && (
                   <div className="slf-memo-card-excerpt">
-                    {memo.content.replace(/[#*`>\-]/g, "").slice(0, 80)}
+                    {memoExcerpt(memo.content)}
                   </div>
                 )}
                 <div className="slf-memo-card-meta">
@@ -375,26 +515,14 @@ export default function MemoPage() {
         {/* Toolbar */}
         <div className="slf-memo-editor-toolbar">
           <div className="slf-memo-editor-toolbar-left">
-            {viewMode === "read" && (
-              <>
-                <Button
-                  size="small"
-                  type={readNavOpen ? "primary" : "text"}
-                  icon={<MenuOutlined />}
-                  onClick={() => setReadNavOpen((v) => !v)}
-                >
-                  笔记列表
-                </Button>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<PlusOutlined />}
-                  onClick={() => setCreateOpen(true)}
-                >
-                  新建
-                </Button>
-              </>
-            )}
+            <Button
+              size="small"
+              type={navOpen ? "primary" : "text"}
+              icon={<MenuOutlined />}
+              onClick={() => setNavOpen((v) => !v)}
+            >
+              笔记列表
+            </Button>
             <Segmented
               size="small"
               value={viewMode}
@@ -422,6 +550,7 @@ export default function MemoPage() {
                 }
               />
             </Tooltip>
+            <span className="slf-memo-toolbar-divider" />
             <Tooltip title="删除">
               <Button
                 size="small"
@@ -431,15 +560,17 @@ export default function MemoPage() {
                 onClick={() => handleDelete(activeMemo)}
               />
             </Tooltip>
-            <Button
-              size="small"
-              type="primary"
-              loading={updateMut.isPending}
-              disabled={!dirty}
-              onClick={handleSave}
-            >
-              保存
-            </Button>
+            {viewMode !== "read" && (
+              <Button
+                size="small"
+                type="primary"
+                loading={updateMut.isPending}
+                disabled={!dirty}
+                onClick={handleSave}
+              >
+                保存
+              </Button>
+            )}
           </div>
         </div>
 
@@ -456,15 +587,20 @@ export default function MemoPage() {
             size="large"
             variant="borderless"
           />
-          <Input
+          <AutoComplete
             value={editCategory}
-            onChange={(e) => {
-              setEditCategory(e.target.value);
+            onChange={(v) => {
+              setEditCategory(v);
               setDirty(true);
             }}
-            placeholder="分类"
+            options={categories.map((c) => ({ value: c }))}
+            placeholder="分类（可选）"
             className="slf-memo-editor-category"
-            style={{ width: 160 }}
+            style={{ width: 180 }}
+            allowClear
+            filterOption={(input, option) =>
+              (option?.value || "").toLowerCase().includes(input.toLowerCase())
+            }
           />
         </div>
 
@@ -476,7 +612,21 @@ export default function MemoPage() {
               className="slf-memo-editor-pane"
               style={{ flex: viewMode === "split" ? "1 1 50%" : "1 1 100%" }}
             >
+              <div className="slf-memo-md-toolbar">
+                {editorTools.map((tool) => (
+                  <Tooltip key={tool.title} title={tool.title}>
+                    <Button
+                      size="small"
+                      type="text"
+                      icon={tool.icon}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={tool.onClick}
+                    />
+                  </Tooltip>
+                ))}
+              </div>
               <Input.TextArea
+                ref={textareaRef}
                 value={editContent}
                 onChange={(e) => {
                   setEditContent(e.target.value);
@@ -497,6 +647,37 @@ export default function MemoPage() {
               style={{ flex: viewMode === "split" ? "1 1 50%" : "1 1 100%" }}
             >
               <div className="slf-memo-preview-inner">
+                {headings.length >= 2 && (
+                  <div className="slf-memo-toc">
+                    <button
+                      type="button"
+                      className="slf-memo-toc-toggle"
+                      onClick={() => setTocOpen((v) => !v)}
+                    >
+                      目录 {tocOpen ? "▾" : "▸"}
+                    </button>
+                    {tocOpen && (
+                      <nav className="slf-memo-toc-list">
+                        {headings.map((h) => (
+                          <a
+                            key={h.id}
+                            href={`#${h.id}`}
+                            className="slf-memo-toc-item"
+                            style={{ paddingLeft: 8 + (h.level - 1) * 14 }}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              document
+                                .getElementById(h.id)
+                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                          >
+                            {h.text}
+                          </a>
+                        ))}
+                      </nav>
+                    )}
+                  </div>
+                )}
                 <MarkdownView markdown={editContent} />
               </div>
             </div>
@@ -547,11 +728,14 @@ export default function MemoPage() {
             if (createForm.title.trim()) createMut.mutate();
           }}
         />
-        <Input
-          placeholder="分类（可选）"
+        <AutoComplete
+          placeholder="分类（可选，可选已有或输入新分类）"
           value={createForm.category}
-          onChange={(e) =>
-            setCreateForm((f) => ({ ...f, category: e.target.value }))
+          onChange={(v) => setCreateForm((f) => ({ ...f, category: v }))}
+          options={categories.map((c) => ({ value: c }))}
+          allowClear
+          filterOption={(input, option) =>
+            (option?.value || "").toLowerCase().includes(input.toLowerCase())
           }
         />
         <Input.TextArea
@@ -569,8 +753,8 @@ export default function MemoPage() {
 
   return (
     <div className={`slf-memo-page${viewMode === "read" ? " is-reading" : ""}`}>
-      {(viewMode !== "read" || readNavOpen) && renderSidebar()}
-      {(viewMode !== "read" || readNavOpen) && renderList()}
+      {navOpen && renderSidebar()}
+      {navOpen && renderList()}
       {renderEditor()}
       {renderCreateModal()}
     </div>

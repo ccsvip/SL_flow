@@ -19,9 +19,25 @@ import AISettingsPage from "@/pages/AISettingsPage";
 import AuditLogsPage from "@/pages/AuditLogsPage";
 import BackupsPage from "@/pages/BackupsPage";
 import PRDListPage from "@/pages/PRDListPage";
-import PRDDetailPage from "@/pages/PRDDetailPage";
 import APIKeysPage from "@/pages/APIKeysPage";
-import MemoPage from "@/pages/MemoPage";
+// Lazy: both pull in the markdown renderer + syntax highlighter, which
+// should not weigh down the main bundle for every other page.
+const MemoPage = React.lazy(() => import("@/pages/MemoPage"));
+const PRDDetailPage = React.lazy(() => import("@/pages/PRDDetailPage"));
+
+function LazyPage({ children }: { children: React.ReactNode }) {
+  return (
+    <React.Suspense
+      fallback={
+        <div style={{ display: "grid", placeItems: "center", height: "60vh" }}>
+          <Spin size="large" />
+        </div>
+      }
+    >
+      {children}
+    </React.Suspense>
+  );
+}
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { token, hydrated } = useAuthStore();
@@ -71,7 +87,7 @@ export default function App() {
         <Route path="tasks" element={<TasksPage />} />
         <Route path="bugs" element={<BugsPage />} />
         <Route path="prd" element={<PRDListPage />} />
-        <Route path="prd/:id" element={<PRDDetailPage />} />
+        <Route path="prd/:id" element={<LazyPage><PRDDetailPage /></LazyPage>} />
         <Route path="api-keys" element={<APIKeysPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
@@ -93,7 +109,7 @@ export default function App() {
           }
         />
         <Route path="audit-logs" element={<AuditLogsPage />} />
-        <Route path="memos" element={<MemoPage />} />
+        <Route path="memos" element={<LazyPage><MemoPage /></LazyPage>} />
         <Route
           path="backups"
           element={
